@@ -1,7 +1,7 @@
-function [packetSamples,packetCnt,syncTimeVec] = ...
+function [packetSamples,packetCnt,syncTimeVec, snrVec] = ...
   helperAdsbRxPhyPacketSearch(xFilt, xBuff, adsbParam)
 %helperAdsbRxPhyPacketSearch ADS-B receiver packet searcher
-%   [PKT,CNT,ST] = helperAdsbRxPhyPacketSearch(XF,XB,ADSB) searches the
+%   [PKT,CNT,ST, NP] = helperAdsbRxPhyPacketSearch(XF,XB,ADSB) searches the
 %   received signal, XB, for Mode-S packets. XF is the correlation of XB
 %   with the known preamble sequence. PKT is a matrix of received samples
 %   where each column is a Mode-S packet synchronized to the first
@@ -14,6 +14,7 @@ function [packetSamples,packetCnt,syncTimeVec] = ...
 %   Copyright 2015-2016 The MathWorks, Inc.
 
 %#codegen
+NOISE_DURATION_SEC = 8e-6; % Duration over which noise power is estimated  
 
 spc = adsbParam.SamplesPerChip;
 syncLen = adsbParam.SyncSequenceLength;
@@ -23,6 +24,9 @@ xLen = length(xBuff);
 subFrameLen = adsbParam.MaxPacketLength;
 subFrameDownLen = subFrameLen / adsbParam.SyncDownsampleFactor;
 numSubFrames = int32(xLen / subFrameLen);
+% Noise power estimate storage
+snrVec = coder.nullcopy(zeros(adsbParam.MaxNumPacketsInFrame,1));
+Nnoise = int32(round(NOISE_DURATION_SEC * adsbParam.SampleRate));  % adjust as you like
 
 packetSamples = coder.nullcopy(zeros(adsbParam.LongPacketLength,...
  adsbParam.MaxNumPacketsInFrame,'like',xBuff));
@@ -58,12 +62,37 @@ for p=0:numSubFrames-2
       packetCnt = packetCnt + 1;
       if packetCnt <= adsbParam.MaxNumPacketsInFrame
         % Store it only if there is space in the constant size output
+
         % matrix
         dataIndices = int32(adsbParam.PreambleLength...
           +(0:adsbParam.LongPacketLength-1));
-        packetSamples(1:adsbParam.LongPacketLength,packetCnt) = ...
-          xBuff(syncTime+dataIndices,1);
+        pktEnergy = xBuff(syncTime + dataIndices, 1);
+        packetSamples(1:adsbParam.LongPacketLength,packetCnt) = pktEnergy;
+        % packetSamples(1:adsbParam.LongPacketLength,packetCnt) = ...
+        %   xBuff(syncTime+dataIndices,1);
         syncTimeVec(packetCnt,1) = syncTime;
+
+        % -------------------------
+        % Noise estimation
+        % -------------------------
+        if syncTime > Nnoise
+            noiseSeg = xBuff(syncTime - (0:Nnoise-1));
+            Pn = mean(noiseSeg);              % noise power
+        else
+            snrVec(packetCnt) = NaN;
+            continue;
+        end
+
+        % -------------------------
+        % Signal power estimation
+        % -------------------------
+        Psn = mean(pktEnergy);               % signal + noise
+        Ps  = max(Psn - Pn, eps);            % signal only (avoid negative)
+
+        % -------------------------
+        % SNR (dB)
+        % -------------------------
+        snrVec(packetCnt) = 10*log10(Ps / Pn);
       end
     end
   end
