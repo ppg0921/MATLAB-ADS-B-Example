@@ -47,7 +47,7 @@ classdef (StrictDefaults)helperAdsbRxPhySync < matlab.System
       obj.Filter = dsp.FIRFilter('Numerator',adsbParam.SyncFilter');
     end
 
-    function [packetSamples,packetCnt,syncTimeVec, snrVec] = stepImpl(obj,x)
+    function [packetSamples,packetCnt,syncTimeVec, snrVec, rssVec] = stepImpl(obj,x)
       adsbParam = obj.ADSBParameters;
       
       % Buffer signal to successfully process edge packets
@@ -60,7 +60,7 @@ classdef (StrictDefaults)helperAdsbRxPhySync < matlab.System
       xFilt = obj.Filter(xBuff(1:adsbParam.SyncDownsampleFactor:end));
       
       % Search for packets
-      [packetSamples,packetCnt,syncTimeVec, snrVec] = ...
+      [packetSamples,packetCnt,syncTimeVec, snrVec, rssVec] = ...
         helperAdsbRxPhyPacketSearch(xFilt, xBuff,adsbParam);
 
     end
