@@ -18,6 +18,10 @@ function [pkt,packetCnt] = helperAdsbRxPhyBitParser(packetSamples,...
 pkt = repmat(helperAdsbPhyPacket(adsbParam),adsbParam.MaxNumPacketsInFrame,1);
 
 for p=1:packetCnt
+  
+  if snrVec(p) < -5
+      continue;
+  end
   % Demodulated samples into data bits
   xLong = adsbDemod(packetSamples(:,p), adsbParam);
   

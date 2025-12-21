@@ -16,7 +16,7 @@ chipsPerSymbol       = 2;
 longPacketDuration   = 112e-6;           % seconds
 shortPacketDuration  = 56e-6;            % seconds
 preambleDuration     = 8e-6;             % seconds
-gain                 = 60;               % radio gain in dB
+gain                 = 40;               % radio gain in dB
 
 if nargin == 0
     userInput.Duration = 10;
