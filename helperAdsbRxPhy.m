@@ -25,10 +25,10 @@ z = helperAdsbRxPhyInterpolator(y, adsbParam);
 zAbs = abs(z).^2;
 
 % Search for a Mode-S packet and return samples for the found packet
-[pktSamples, pktCnt, syncTime] = packetSync(zAbs);
+[pktSamples, pktCnt, syncTime, snrVec, rssVec] = packetSync(zAbs);
 
 % Extract Mode-S header information and raw data bits
 [pkt,pktCnt] = helperAdsbRxPhyBitParser(pktSamples, pktCnt, syncTime, ...
-  radioTime, adsbParam);
+  radioTime, adsbParam, snrVec, rssVec);
 
 end

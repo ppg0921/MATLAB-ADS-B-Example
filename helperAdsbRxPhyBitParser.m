@@ -1,5 +1,5 @@
 function [pkt,packetCnt] = helperAdsbRxPhyBitParser(packetSamples,...
-  packetCnt, syncTimeVec,radioTime,adsbParam)
+  packetCnt, syncTimeVec,radioTime,adsbParam, snrVec, rssVec)
 %helperAdsbRxPhyBitParser ADS-B physical layer bit parser
 %   [PKT,C] = helperAdsbRxPhyBitParser(X,C,ST,RT,ADSB) demodulates the
 %   synchronized Mode-S packets found in input, X. The first C columns of X
@@ -31,6 +31,8 @@ for p=1:packetCnt
   % CRC). Add the packet to the packet buffer and increment packet count.
   pkt(p,1).Time = radioTime + double(syncTimeVec(p,1))/adsbParam.SampleRate;
   pkt(p,1).CRCError = err;
+  pkt(p,1).SNRdB = snrVec(p);
+  pkt(p,1).RSS = rssVec(p);
 end
 end
 
